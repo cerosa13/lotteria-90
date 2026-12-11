@@ -3,1046 +3,716 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tabellone Sottoscrizione 90 Numeri</title>
+  <title>Tabellone Lotteria 90 - Bar Republic</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-    body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
+    #print-header {
+      display: none;
     }
-    .num-card {
-      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
-    }
-    .num-card:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.16);
-    }
-    .num-card:active:not(:disabled) {
-      transform: scale(0.97);
+
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 7mm;
+      }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #print-header {
+        display: flex !important;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 2px solid #0f172a;
+        padding-bottom: 6px;
+        margin-bottom: 8px;
+      }
+      #main-container {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #board-card {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+      #grid-board {
+        grid-template-columns: repeat(10, minmax(0, 1fr)) !important;
+        gap: 4px !important;
+      }
+      .ticket-cell {
+        height: 43px !important;
+        border-width: 1.5px !important;
+        box-shadow: none !important;
+        border-radius: 6px !important;
+        page-break-inside: avoid;
+      }
+      .ticket-num {
+        font-size: 14px !important;
+        line-height: 1.05 !important;
+      }
+      .ticket-label {
+        font-size: 8px !important;
+        line-height: 1.05 !important;
+        margin-top: 2px !important;
+      }
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="bg-slate-100 text-slate-900 min-h-screen font-sans">
 
-  <!-- Banner avviso modalità locale -->
-  <div id="localBanner" class="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2">
-    <div class="flex items-center gap-2">
-      <span class="inline-block w-2 h-2 rounded-full bg-amber-500"></span>
-      <span><strong>Modalità Locale attiva</strong> (i dati sono salvati solo su questo dispositivo). Per sincronizzare PC del bar e telefoni dei clienti in tempo reale, collega il link gratuito nelle <strong>Impostazioni Sync</strong>.</span>
+  <div id="main-container" class="max-w-6xl mx-auto p-3 sm:p-5">
+
+    <!-- Intestazione dedicata solo alla stampa A4 -->
+    <div id="print-header">
+      <div>
+        <div id="print-title" class="text-lg font-extrabold text-slate-900 leading-tight">AUGURI !!</div>
+        <div id="print-subtitle" class="text-[11px] font-medium text-slate-700 leading-tight"></div>
+      </div>
+      <div class="text-right text-[11px] font-bold text-slate-800">
+        <div>Quota: <span id="print-price">2,00 €</span> / numero</div>
+        <div id="print-stats" class="text-[10px] font-semibold text-slate-600"></div>
+      </div>
     </div>
-    <button onclick="openSettingsOrPin()" class="underline font-semibold hover:text-amber-700">Configura Sync</button>
-  </div>
 
-  <!-- Header -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white font-extrabold flex items-center justify-center text-lg shadow-sm">
-          90
-        </div>
+    <!-- Intestazione normale a schermo -->
+    <header class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 id="eventTitle" class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">
-            Sottoscrizione a Premi del Bar
-          </h1>
-          <p id="eventPrizes" class="text-xs sm:text-sm text-slate-500 line-clamp-1">
-            1° Premio: Cesto Gastronomico • 2° Premio: Cena per 2 • 3° Premio: Bottiglia Pregiata
-          </p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 sm:gap-3">
-        <div class="bg-slate-100 border border-slate-200 rounded-xl px-3 py-1.5 text-right">
-          <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Biglietto</div>
-          <div id="ticketPriceBadge" class="text-sm sm:text-base font-extrabold text-slate-800">€ 2,00</div>
-        </div>
-
-        <button onclick="openShareModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition">
-          <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
-          </svg>
-          <span class="hidden sm:inline">QR / Link</span>
-        </button>
-
-        <button id="managerBtn" onclick="handleManagerButton()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition shadow-sm">
-          <svg id="lockIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-          </svg>
-          <span id="managerBtnText">Gestore</span>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Main Content -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
-
-    <!-- Filtri & Ricerca -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2">
-        <button data-filter="all" onclick="setFilter('all')" class="filter-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm">
-          Tutti (<span id="countAll">90</span>)
-        </button>
-        <button data-filter="free" onclick="setFilter('free')" class="filter-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">
-          ● Liberi (<span id="countFree">90</span>)
-        </button>
-        <button data-filter="reserved" onclick="setFilter('reserved')" class="filter-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100">
-          ● Prenotati (<span id="countReserved">0</span>)
-        </button>
-        <button data-filter="sold" onclick="setFilter('sold')" class="filter-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">
-          ● Venduti (<span id="countSold">0</span>)
-        </button>
-      </div>
-
-      <div class="relative w-full md:w-64">
-        <input id="searchInput" type="text" oninput="renderBoard()" placeholder="Cerca numero o nome..."
-          class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-        </svg>
-      </div>
-    </div>
-
-    <!-- Pannello Gestore (visibile solo quando sbloccato con PIN) -->
-    <section id="managerPanel" class="hidden bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3.5">
-        <div>
-          <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-400">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            Modalità Gestore Attiva
+          <div class="flex items-center gap-2">
+            <h1 id="board-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">AUGURI !!</h1>
+            <span id="sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              Online Sync
+            </span>
           </div>
-          <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
-            Clicca sui numeri per vendere al banco o gestire prenotazioni (ritiro e saldo entro 24 ore).
+          <p id="board-subtitle" class="text-sm sm:text-base text-slate-600 mt-1 font-medium">
+            1° Panettone Annunziata più Minibrand con pallina • 2° Panettone all'amarone più Minibrand con pallina • 3° Bottiglia vino prosecco Marton
           </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <button onclick="openDrawModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm transition">
-            🎲 Estrazione
+          <button type="button" onclick="printBoard()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+            🖨 Stampa A4
           </button>
-          <button onclick="openSettingsModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-xs sm:text-sm border border-slate-700 transition">
-            ⚙ Impostazioni &amp; Sync
+          <button type="button" onclick="openQrModal()" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-sm font-semibold transition cursor-pointer">
+            📱 QR / Link
           </button>
-          <button onclick="lockManager()" class="px-3 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 font-semibold text-xs sm:text-sm border border-rose-500/30 transition">
-            Esci
+          <button type="button" id="admin-toggle-btn" onclick="toggleAdminMode()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+            🔒 Gestore
           </button>
         </div>
       </div>
 
-      <!-- Riepilogo Incassi -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div class="bg-slate-800/80 rounded-xl p-3 border border-slate-700/60">
-          <div class="text-xs text-slate-400">Incassato (Venduti)</div>
-          <div id="statCollected" class="text-xl font-extrabold text-emerald-400 mt-0.5">€ 0,00</div>
+      <!-- Barra statistiche e legenda -->
+      <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+        <div class="flex flex-wrap items-center gap-4">
+          <span class="inline-flex items-center gap-1.5 font-medium">
+            <span class="w-3.5 h-3.5 rounded bg-emerald-50 border border-emerald-400 inline-block"></span>
+            Libero (<strong id="count-free">90</strong>)
+          </span>
+          <span class="inline-flex items-center gap-1.5 font-medium">
+            <span class="w-3.5 h-3.5 rounded bg-amber-100 border border-amber-400 inline-block"></span>
+            Prenotato 24h (<strong id="count-reserved">0</strong>)
+          </span>
+          <span class="inline-flex items-center gap-1.5 font-medium">
+            <span class="w-3.5 h-3.5 rounded bg-rose-100 border border-rose-400 inline-block"></span>
+            Venduto (<strong id="count-sold">0</strong>)
+          </span>
         </div>
-        <div class="bg-slate-800/80 rounded-xl p-3 border border-slate-700/60">
-          <div class="text-xs text-slate-400">Da Incassare (Prenotati)</div>
-          <div id="statPending" class="text-xl font-extrabold text-amber-400 mt-0.5">€ 0,00</div>
-        </div>
-        <div class="bg-slate-800/80 rounded-xl p-3 border border-slate-700/60">
-          <div class="text-xs text-slate-400">Potenziale Totale</div>
-          <div id="statTotalPotential" class="text-xl font-extrabold text-white mt-0.5">€ 180,00</div>
-        </div>
-        <div class="bg-slate-800/80 rounded-xl p-3 border border-slate-700/60">
-          <div class="text-xs text-slate-400">Stato Connessione</div>
-          <div id="statSyncStatus" class="text-sm font-bold text-amber-300 mt-1.5">● Solo Locale</div>
+        <div class="font-bold text-slate-700">
+          Quota: <span id="board-price" class="text-indigo-700">2,00 €</span> a numero
         </div>
       </div>
-    </section>
+    </header>
 
-    <!-- Guida rapida per il cliente -->
-    <div id="customerGuide" class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
-      <div class="flex items-start sm:items-center gap-3">
-        <div class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 font-bold">
-          ⏱
+    <!-- Barra strumenti Gestore (visibile solo dopo login PIN) -->
+    <div id="admin-toolbar" class="no-print hidden bg-slate-900 text-white rounded-2xl p-3.5 mb-4 shadow-md">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs uppercase tracking-wider">Modalità Gestore Attiva</span>
+          <span class="text-xs text-slate-300 hidden sm:inline">Clicca su un numero per venderlo, prenotarlo o liberarlo.</span>
         </div>
-        <div class="text-xs sm:text-sm text-slate-600">
-          <strong class="text-slate-900">Come funziona la prenotazione a distanza:</strong>
-          Tocca uno o più numeri <strong>Verdi (Liberi)</strong>, inserisci <strong>Nome e Telefono</strong> e conferma. I numeri diventeranno <strong>Gialli (Prenotati)</strong> per te: <strong>passa al bar entro 24 ore per saldare</strong>, altrimenti torneranno automaticamente liberi!
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openSettingsModal()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold cursor-pointer">
+            ⚙️ Titolo e Premi
+          </button>
+          <button type="button" onclick="downloadBackup()" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-xs font-semibold cursor-pointer">
+            💾 Scarica Backup JSON
+          </button>
+          <button type="button" onclick="manualRefresh()" class="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-600 text-xs font-semibold cursor-pointer">
+            🔄 Aggiorna Ora
+          </button>
         </div>
       </div>
     </div>
 
-    <!-- Griglia 90 Numeri -->
-    <div id="boardGrid" class="grid grid-cols-5 sm:grid-cols-6 md:grid-cols-9 lg:grid-cols-10 gap-2.5 sm:gap-3"></div>
+    <!-- Griglia 1 - 90 -->
+    <main id="board-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4">
+      <div id="grid-board" class="grid grid-cols-5 sm:grid-cols-9 md:grid-cols-10 gap-2">
+        <!-- Generato via JS -->
+      </div>
+    </main>
 
-    <!-- Elenco Prenotazioni / Vendite (visibile in modalità Gestore) -->
-    <section id="managerListSection" class="hidden bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-extrabold text-slate-900">Elenco Prenotazioni e Biglietti Assegnati</h2>
-        <span id="assignedCountLabel" class="text-xs font-semibold text-slate-500">0 assegnati</span>
+    <!-- Elenco dettagliato visibile solo al Gestore a schermo -->
+    <section id="admin-list-section" class="no-print hidden mt-4 bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="text-base font-bold text-slate-800">Riepilogo Numeri Assegnati</h2>
+        <input id="search-input" oninput="renderAdminList()" type="text" placeholder="Cerca per numero o nome cliente..." class="px-3 py-1.5 border border-slate-300 rounded-lg text-sm w-full sm:w-64" />
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-sm">
           <thead>
-            <tr class="border-b border-slate-200 text-xs uppercase text-slate-400">
-              <th class="py-2.5 pr-3">N°</th>
-              <th class="py-2.5 px-3">Stato</th>
-              <th class="py-2.5 px-3">Cliente</th>
-              <th class="py-2.5 px-3">Telefono</th>
-              <th class="py-2.5 px-3">Scadenza 24h</th>
-              <th class="py-2.5 pl-3 text-right">Azioni</th>
+            <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
+              <th class="py-2 px-2">N°</th>
+              <th class="py-2 px-2">Stato</th>
+              <th class="py-2 px-2">Cliente</th>
+              <th class="py-2 px-2">Telefono</th>
+              <th class="py-2 px-2">Scadenza / Note</th>
+              <th class="py-2 px-2 text-right">Azione</th>
             </tr>
           </thead>
-          <tbody id="managerTableBody" class="divide-y divide-slate-100"></tbody>
+          <tbody id="admin-table-body" class="divide-y divide-slate-100"></tbody>
         </table>
       </div>
     </section>
 
-  </main>
+  </div>
 
-  <!-- Footer -->
-  <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-400">
-    Tabellone Sottoscrizione 90 Numeri • Scadenza automatica prenotazioni dopo 24 ore • Aggiornamento in tempo reale
-  </footer>
-
-  <!-- MODAL 1: Prenotazione Cliente (24h) -->
-  <div id="reserveModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-2xs hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <div>
-          <h3 class="text-lg font-extrabold text-slate-900">Prenota Numero <span id="resNumLabel" class="text-emerald-600">#--</span></h3>
-          <p class="text-xs text-slate-500">Hai <strong>24 ore</strong> per passare al bar e saldare il biglietto.</p>
-        </div>
-        <button onclick="closeModal('reserveModal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+  <!-- MODALE AZIONE SUL NUMERO -->
+  <div id="ticket-modal" class="no-print hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 border border-slate-200">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <h3 class="text-xl font-extrabold text-slate-900">Numero <span id="modal-ticket-num" class="text-indigo-600">#00</span></h3>
+        <button type="button" onclick="closeTicketModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 cursor-pointer">&times;</button>
       </div>
 
-      <form onsubmit="submitCustomerReservation(event)" class="space-y-3.5">
+      <div id="modal-status-info" class="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"></div>
+
+      <form id="ticket-form" onsubmit="saveTicketAction(event)" class="space-y-3">
         <div>
           <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nome e Cognome *</label>
-          <input id="resName" type="text" required placeholder="Es. Marco Rossi"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="input-name" type="text" required placeholder="Es. Mario Rossi" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-indigo-500" />
         </div>
         <div>
-          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Numero di Telefono *</label>
-          <input id="resPhone" type="tel" required placeholder="Es. 333 1234567"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Telefono (consigliato)</label>
+          <input id="input-phone" type="tel" placeholder="Es. 333 1234567" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-indigo-500" />
         </div>
 
-        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 space-y-1">
-          <div class="font-bold">Importo da saldare al bar: <span id="resPriceText">€ 2,00</span></div>
-          <div>Se non passi entro 24 ore, il numero verrà rimesso automaticamente in vendita.</div>
-        </div>
-
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('reserveModal')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50">
-            Annulla
+        <div id="user-reserve-actions" class="pt-2">
+          <button type="submit" data-action="reserved" class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-sm cursor-pointer">
+            ⏳ Prenota Numero (valida 24 ore al bar)
           </button>
-          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm">
-            Conferma Prenotazione
+          <p class="text-xs text-slate-500 mt-2 text-center">La prenotazione scade automaticamente dopo 24 ore se non saldata al bar.</p>
+        </div>
+
+        <div id="admin-ticket-actions" class="hidden pt-2 space-y-2">
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="submitAdminStatus('sold')" class="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm cursor-pointer">
+              ✅ Segna VENDUTO
+            </button>
+            <button type="button" onclick="submitAdminStatus('reserved')" class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm cursor-pointer">
+              ⏳ Prenota (24h)
+            </button>
+          </div>
+          <button type="button" onclick="freeCurrentTicket()" class="w-full py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-semibold text-sm cursor-pointer">
+            🔓 Libera Numero (torna disponibile)
           </button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- MODAL 2: Gestione Numero (Modalità Gestore) -->
-  <div id="manageNumModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-2xs hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <div>
-          <h3 class="text-lg font-extrabold text-slate-900">Gestisci Numero <span id="mgrNumLabel" class="text-slate-900">#--</span></h3>
-          <p id="mgrNumStatusBadge" class="text-xs font-bold text-emerald-600 mt-0.5">STATO: LIBERO</p>
-        </div>
-        <button onclick="closeModal('manageNumModal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+  <!-- MODALE PIN GESTORE -->
+  <div id="pin-modal" class="no-print hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-xs w-full p-5">
+      <h3 class="text-lg font-bold text-slate-900 mb-2">Accesso Gestore</h3>
+      <p class="text-xs text-slate-500 mb-3">Inserisci il PIN per gestire vendite, nomi e impostazioni.</p>
+      <input id="pin-input" type="password" inputmode="numeric" placeholder="PIN" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-center text-lg tracking-widest mb-3" onkeydown="if(event.key==='Enter') verifyPin()" />
+      <div class="flex gap-2">
+        <button type="button" onclick="closePinModal()" class="flex-1 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold cursor-pointer">Annulla</button>
+        <button type="button" onclick="verifyPin()" class="flex-1 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold cursor-pointer">Entra</button>
       </div>
+    </div>
+  </div>
 
+  <!-- MODALE IMPOSTAZIONI TITOLO E PREMI -->
+  <div id="settings-modal" class="no-print hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5">
+      <h3 class="text-lg font-bold text-slate-900 mb-3">Impostazioni Tabellone</h3>
       <div class="space-y-3">
         <div>
-          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nome Cliente</label>
-          <input id="mgrName" type="text" placeholder="Nome acquirente / prenotante"
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-800" />
+          <label class="block text-xs font-bold text-slate-600 mb-1">Titolo Intestazione</label>
+          <input id="set-title" type="text" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
         </div>
         <div>
-          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Telefono</label>
-          <input id="mgrPhone" type="tel" placeholder="Cellulare per avviso / WhatsApp"
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-800" />
-        </div>
-        <div id="mgrExpiryInfo" class="hidden text-xs bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-2.5"></div>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
-        <button onclick="managerSetSold()" class="w-full py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold">
-          ✓ Segna Venduto (Pagato)
-        </button>
-        <button onclick="managerSetReserved24h()" class="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-bold">
-          ⏱ Prenota (24h al bar)
-        </button>
-        <button onclick="managerReleaseFree()" class="w-full py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-sm font-bold">
-          ↺ Libera Numero
-        </button>
-        <button id="mgrWaBtn" onclick="managerOpenWhatsApp()" class="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold">
-          💬 Scrivi su WhatsApp
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL 3: PIN Gestore -->
-  <div id="pinModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-2xs hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-xl space-y-4">
-      <div class="text-center">
-        <h3 class="text-base font-extrabold text-slate-900">Accesso Gestore</h3>
-        <p class="text-xs text-slate-500 mt-0.5">Inserisci il PIN (predefinito: 1234)</p>
-      </div>
-      <form onsubmit="verifyPin(event)" class="space-y-3">
-        <input id="pinInput" type="password" inputmode="numeric" maxlength="8" required placeholder="PIN"
-          class="w-full text-center text-lg tracking-widest font-bold px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900" />
-        <p id="pinError" class="text-xs text-rose-600 font-semibold text-center hidden">PIN non corretto.</p>
-        <div class="flex gap-2">
-          <button type="button" onclick="closeModal('pinModal')" class="flex-1 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600">Annulla</button>
-          <button type="submit" class="flex-1 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Sblocca</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL 4: Impostazioni & Sincronizzazione -->
-  <div id="settingsModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-2xs hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="text-lg font-extrabold text-slate-900">Impostazioni Tabellone &amp; Sync</h3>
-        <button onclick="closeModal('settingsModal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
-      </div>
-
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Titolo Sottoscrizione</label>
-          <input id="cfgTitle" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+          <label class="block text-xs font-bold text-slate-600 mb-1">Premi / Sottotitolo</label>
+          <textarea id="set-subtitle" rows="3" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"></textarea>
         </div>
         <div>
-          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Premi / Descrizione</label>
-          <textarea id="cfgPrizes" rows="2" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Prezzo Biglietto (€)</label>
-            <input id="cfgPrice" type="number" step="0.5" min="0.5" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">PIN Gestore</label>
-            <input id="cfgPin" type="text" maxlength="8" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-          </div>
-        </div>
-
-        <div class="bg-sky-50 border border-sky-200 rounded-xl p-3.5 space-y-2">
-          <div class="text-xs font-extrabold text-sky-900 uppercase">☁ Sincronizzazione Online Tempo Reale</div>
-          <p class="text-xs text-sky-800 leading-relaxed">
-            Collegato al database Firebase Realtime Database per sincronizzare PC del bar e telefoni dei clienti in tempo reale.
-          </p>
-          <input id="cfgDbUrl" type="url" placeholder="https://tuo-progetto-default-rtdb.europe-west1.firebasedatabase.app"
-            class="w-full px-3 py-2 rounded-xl border border-sky-300 bg-white text-xs font-mono" />
+          <label class="block text-xs font-bold text-slate-600 mb-1">Costo singolo numero (€)</label>
+          <input id="set-price" type="number" step="0.5" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
         </div>
       </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
-        <button onclick="resetAllNumbers()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">
-          Azzera tutti i 90 numeri
-        </button>
-        <div class="flex gap-2">
-          <button onclick="closeModal('settingsModal')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600">Chiudi</button>
-          <button onclick="saveSettings()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Salva Impostazioni</button>
-        </div>
+      <div class="flex gap-2 mt-4">
+        <button type="button" onclick="closeSettingsModal()" class="flex-1 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold cursor-pointer">Annulla</button>
+        <button type="button" onclick="saveSettings()" class="flex-1 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold cursor-pointer">Salva sul Cloud</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL 5: QR Code & Link Condivisione -->
-  <div id="shareModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-2xs hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-xl text-center space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-900">Condividi Tabellone</h3>
-        <button onclick="closeModal('shareModal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
-      </div>
-      <p class="text-xs text-slate-500">Fai inquadrare il QR Code al banco oppure invia il link su WhatsApp ai clienti.</p>
-      <div id="qrcodeContainer" class="flex justify-center py-2"></div>
-      <div class="flex items-center gap-2">
-        <input id="shareUrlInput" type="text" readonly class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-600" />
-        <button onclick="copyShareLink()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0">
-          Copia
-        </button>
-      </div>
-      <p id="copyFeedback" class="text-xs text-emerald-600 font-bold hidden">Link copiato negli appunti!</p>
-    </div>
-  </div>
-
-  <!-- MODAL 6: Estrazione Finale -->
-  <div id="drawModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-2xs hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl text-center space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="text-lg font-extrabold text-slate-900">🎲 Estrazione Numero Vincente</h3>
-        <button onclick="closeModal('drawModal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
-      </div>
-
-      <div class="py-4">
-        <div id="drawDisplay" class="w-28 h-28 mx-auto rounded-3xl bg-slate-900 text-amber-400 font-extrabold text-5xl flex items-center justify-center shadow-lg">
-          --
-        </div>
-        <p id="drawWinnerInfo" class="text-sm font-bold text-slate-700 mt-4 min-h-[24px]">
-          Pronto per l'estrazione tra i numeri assegnati
-        </p>
-      </div>
-
-      <div class="flex justify-center gap-2">
-        <button id="startDrawBtn" onclick="runDraw()" class="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow-sm">
-          Estrai Ora
-        </button>
+  <!-- MODALE QR CODE -->
+  <div id="qr-modal" class="no-print hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 text-center">
+      <h3 class="text-lg font-bold text-slate-900 mb-1">Condividi Tabellone</h3>
+      <p class="text-xs text-slate-500 mb-3">Inquadra il QR Code per vedere i numeri liberi e prenotare.</p>
+      <img id="qr-image" src="" alt="QR Code Tabellone" class="mx-auto w-48 h-48 border border-slate-200 rounded-xl p-2 bg-white mb-3" />
+      <input id="share-url-input" type="text" readonly class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-center text-slate-600 mb-3" />
+      <div class="flex gap-2">
+        <button type="button" onclick="copyShareUrl()" class="flex-1 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold cursor-pointer">Copia Link</button>
+        <button type="button" onclick="closeQrModal()" class="flex-1 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer">Chiudi</button>
       </div>
     </div>
   </div>
 
   <script>
-    const TOTAL_NUMBERS = 90;
-    const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
-    const DEFAULT_FIREBASE_URL = "https://lotteria-bar-default-rtdb.europe-west1.firebasedatabase.app";
+    // CONFIGURAZIONE FISSA E SICURA
+    const FIREBASE_BASE = "https://lotteria-bar-default-rtdb.europe-west1.firebasedatabase.app/raffle90";
+    const ADMIN_PIN = "1234";
+    const RESERVATION_HOURS = 24;
 
-    const STORAGE_KEY_DATA = "bar_raffle_90_data_v1";
-    const STORAGE_KEY_CFG = "bar_raffle_90_cfg_v1";
-
-    let state = {
-      tickets: {},
-      config: {
-        title: "Sottoscrizione a Premi del Bar",
-        prizes: "1° Premio: Cesto Gastronomico • 2° Premio: Cena per 2 • 3° Premio: Bottiglia Pregiata",
-        price: 2,
-        pin: "1234",
-        dbUrl: DEFAULT_FIREBASE_URL
-      }
+    let isAdmin = false;
+    let selectedNumber = null;
+    let ticketsData = {}; // Mappa { "1": {...}, "69": {...} }
+    let boardMeta = {
+      title: "AUGURI !!",
+      subtitle: "1° Panettone Annunziata più Minibrand con pallina • 2° Panettone all'amarone più Minibrand con pallina • 3° Bottiglia vino prosecco Marton",
+      price: 2
     };
 
-    let isManagerUnlocked = false;
-    let currentFilter = "all";
-    let activeNumber = null;
-    let syncPollTimer = null;
-
-    function normalizeDbUrl(url) {
-      if (!url) return "";
-      let clean = url.trim().replace(/\/+$/, "");
-      if (clean && !clean.startsWith("http")) clean = "https://" + clean;
-      return clean;
-    }
-
-    function loadLocal() {
-      try {
-        const rawCfg = localStorage.getItem(STORAGE_KEY_CFG);
-        if (rawCfg) {
-          const parsedCfg = JSON.parse(rawCfg);
-          state.config = {
-            ...state.config,
-            ...parsedCfg,
-            dbUrl: parsedCfg.dbUrl && parsedCfg.dbUrl.trim() !== ""
-              ? normalizeDbUrl(parsedCfg.dbUrl)
-              : DEFAULT_FIREBASE_URL
-          };
-        }
-      } catch (e) {}
-
-      try {
-        const rawData = localStorage.getItem(STORAGE_KEY_DATA);
-        if (rawData) {
-          const parsedData = JSON.parse(rawData);
-          if (parsedData && typeof parsedData === "object") {
-            state.tickets = parsedData;
+    function normalizeTickets(raw) {
+      const normalized = {};
+      if (!raw) return normalized;
+      if (Array.isArray(raw)) {
+        raw.forEach((item, idx) => {
+          if (item && typeof item === "object" && idx >= 1 && idx <= 90) {
+            normalized[String(idx)] = item;
           }
-        }
-      } catch (e) {}
-
-      ensureAllNumbersExist();
-    }
-
-    function saveLocal() {
-      try {
-        localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(state.config));
-        localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(state.tickets));
-      } catch (e) {}
-    }
-
-    function ensureAllNumbersExist() {
-      for (let i = 1; i <= TOTAL_NUMBERS; i++) {
-        if (!state.tickets[i]) {
-          state.tickets[i] = { status: "free", name: "", phone: "", reservedAt: null, expiresAt: null };
-        }
-      }
-    }
-
-    function checkExpiredReservations() {
-      const now = Date.now();
-      let changed = false;
-      for (let i = 1; i <= TOTAL_NUMBERS; i++) {
-        const t = state.tickets[i];
-        if (t && t.status === "reserved" && t.expiresAt && now >= t.expiresAt) {
-          state.tickets[i] = { status: "free", name: "", phone: "", reservedAt: null, expiresAt: null };
-          changed = true;
-        }
-      }
-      if (changed) {
-        saveLocal();
-        pushToCloud();
-      }
-      return changed;
-    }
-
-    async function pushToCloud() {
-      const baseUrl = normalizeDbUrl(state.config.dbUrl);
-      if (!baseUrl) return;
-      try {
-        await fetch(`${baseUrl}/raffle90.json`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            tickets: state.tickets,
-            config: {
-              title: state.config.title,
-              prizes: state.config.prizes,
-              price: state.config.price
-            },
-            updatedAt: Date.now()
-          })
         });
-        updateSyncIndicator(true);
-      } catch (err) {
-        updateSyncIndicator(false);
+      } else if (typeof raw === "object") {
+        Object.keys(raw).forEach(key => {
+          const num = parseInt(key, 10);
+          if (num >= 1 && num <= 90 && raw[key] && typeof raw[key] === "object") {
+            normalized[String(num)] = raw[key];
+          }
+        });
       }
+      return normalized;
     }
 
-    async function pullFromCloud() {
-      const baseUrl = normalizeDbUrl(state.config.dbUrl);
-      if (!baseUrl) {
-        updateSyncIndicator(null);
-        return;
+    function isExpired(ticket) {
+      if (!ticket || ticket.status !== "reserved") return false;
+      if (!ticket.expiresAt) return false;
+      return Date.now() > Number(ticket.expiresAt);
+    }
+
+    function getEffectiveTicket(num) {
+      const t = ticketsData[String(num)];
+      if (!t || !t.status || t.status === "free") {
+        return { status: "free", name: "", phone: "" };
       }
+      if (t.status === "reserved" && isExpired(t)) {
+        return { status: "free", name: "", phone: "", expired: true };
+      }
+      return t;
+    }
+
+    async function loadFromFirebase() {
       try {
-        const res = await fetch(`${baseUrl}/raffle90.json?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) {
-          updateSyncIndicator(false);
-          return;
-        }
+        const res = await fetch(`${FIREBASE_BASE}.json?t=${Date.now()}`);
+        if (!res.ok) throw new Error("Errore rete Firebase");
         const data = await res.json();
-        updateSyncIndicator(true);
 
-        if (data) {
+        if (data && typeof data === "object") {
+          if (data.meta && typeof data.meta === "object") {
+            boardMeta = { ...boardMeta, ...data.meta };
+          }
           if (data.tickets) {
-            state.tickets = data.tickets;
-            ensureAllNumbersExist();
+            ticketsData = normalizeTickets(data.tickets);
+          } else {
+            ticketsData = normalizeTickets(data);
           }
-          if (data.config) {
-            state.config.title = data.config.title ?? state.config.title;
-            state.config.prizes = data.config.prizes ?? state.config.prizes;
-            state.config.price = data.config.price ?? state.config.price;
-          }
-          checkExpiredReservations();
-          saveLocal();
-          renderAll();
-        } else {
-          await pushToCloud();
         }
+        setSyncStatus(true);
+        renderAll();
       } catch (err) {
-        updateSyncIndicator(false);
+        console.error("Errore caricamento:", err);
+        setSyncStatus(false);
       }
     }
 
-    function updateSyncIndicator(onlineStatus) {
-      const banner = document.getElementById("localBanner");
-      const statEl = document.getElementById("statSyncStatus");
-      const baseUrl = normalizeDbUrl(state.config.dbUrl);
-
-      if (!baseUrl) {
-        banner.classList.remove("hidden");
-        statEl.textContent = "● Solo Locale";
-        statEl.className = "text-sm font-bold text-amber-300 mt-1.5";
-      } else if (onlineStatus === true) {
-        banner.classList.add("hidden");
-        statEl.textContent = "● Online (Sync Attivo)";
-        statEl.className = "text-sm font-bold text-emerald-400 mt-1.5";
-      } else {
-        banner.classList.add("hidden");
-        statEl.textContent = "● Riconnessione...";
-        statEl.className = "text-sm font-bold text-amber-300 mt-1.5";
-      }
-    }
-
-    function formatEuro(val) {
-      return "€ " + Number(val || 0).toFixed(2).replace(".", ",");
-    }
-
-    function formatRemaining(expiresAt) {
-      const diff = Math.max(0, (expiresAt || 0) - Date.now());
-      const hours = Math.floor(diff / (1000 * 60 * 60));
-      const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-      if (hours === 0 && mins === 0) return "Scaduto";
-      return `${hours}h ${mins}m`;
-    }
-
-    function setFilter(filterName) {
-      currentFilter = filterName;
-      document.querySelectorAll(".filter-btn").forEach(btn => {
-        const active = btn.dataset.filter === filterName;
-        btn.className = active
-          ? "filter-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm"
-          : "filter-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50";
+    async function writeSingleTicket(num, payload) {
+      const url = `${FIREBASE_BASE}/tickets/${num}.json`;
+      const method = payload ? "PUT" : "DELETE";
+      const res = await fetch(url, {
+        method: method,
+        headers: { "Content-Type": "application/json" },
+        body: payload ? JSON.stringify(payload) : null
       });
-      renderBoard();
-    }
-
-    function renderHeaderAndStats() {
-      document.getElementById("eventTitle").textContent = state.config.title || "Sottoscrizione a Premi del Bar";
-      document.getElementById("eventPrizes").textContent = state.config.prizes || "";
-      document.getElementById("ticketPriceBadge").textContent = formatEuro(state.config.price);
-      document.getElementById("resPriceText").textContent = formatEuro(state.config.price);
-
-      let freeCount = 0, reservedCount = 0, soldCount = 0;
-      for (let i = 1; i <= TOTAL_NUMBERS; i++) {
-        const st = state.tickets[i]?.status || "free";
-        if (st === "free") freeCount++;
-        else if (st === "reserved") reservedCount++;
-        else if (st === "sold") soldCount++;
+      if (!res.ok) throw new Error("Salvataggio singolo numero fallito");
+      if (payload) {
+        ticketsData[String(num)] = payload;
+      } else {
+        delete ticketsData[String(num)];
       }
-
-      document.getElementById("countAll").textContent = TOTAL_NUMBERS;
-      document.getElementById("countFree").textContent = freeCount;
-      document.getElementById("countReserved").textContent = reservedCount;
-      document.getElementById("countSold").textContent = soldCount;
-
-      const price = Number(state.config.price || 0);
-      document.getElementById("statCollected").textContent = formatEuro(soldCount * price);
-      document.getElementById("statPending").textContent = formatEuro(reservedCount * price);
-      document.getElementById("statTotalPotential").textContent = formatEuro(TOTAL_NUMBERS * price);
+      renderAll();
     }
 
-    function renderBoard() {
-      const grid = document.getElementById("boardGrid");
-      const query = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+    function setSyncStatus(online) {
+      const badge = document.getElementById("sync-badge");
+      if (online) {
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800";
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Online Sync';
+      } else {
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800";
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500"></span> Errore Rete';
+      }
+    }
+
+    function renderAll() {
+      const titleText = boardMeta.title || "AUGURI !!";
+      const subtitleText = boardMeta.subtitle || "";
+      const priceVal = Number(boardMeta.price || 2).toFixed(2).replace(".", ",");
+
+      document.getElementById("board-title").textContent = titleText;
+      document.getElementById("board-subtitle").textContent = subtitleText;
+      document.getElementById("board-price").textContent = `${priceVal} €`;
+
+      document.getElementById("print-title").textContent = titleText;
+      document.getElementById("print-subtitle").textContent = subtitleText;
+      document.getElementById("print-price").textContent = `${priceVal} €`;
+
+      const grid = document.getElementById("grid-board");
       grid.innerHTML = "";
 
-      for (let i = 1; i <= TOTAL_NUMBERS; i++) {
-        const t = state.tickets[i] || { status: "free" };
-        if (currentFilter !== "all" && t.status !== currentFilter) continue;
+      let freeCount = 0;
+      let reservedCount = 0;
+      let soldCount = 0;
 
-        if (query) {
-          const matchNum = String(i).includes(query);
-          const matchName = (t.name || "").toLowerCase().includes(query);
-          if (!matchNum && !matchName) continue;
+      for (let i = 1; i <= 90; i++) {
+        const t = getEffectiveTicket(i);
+        let cellClasses = "bg-emerald-50 border-emerald-300 text-emerald-950 hover:bg-emerald-100";
+        let subLabel = "Libero";
+
+        if (t.status === "sold") {
+          soldCount++;
+          cellClasses = "bg-rose-100 border-rose-400 text-rose-950 hover:bg-rose-200";
+          subLabel = isAdmin && t.name ? escapeHtml(t.name) : "Venduto";
+        } else if (t.status === "reserved") {
+          reservedCount++;
+          cellClasses = "bg-amber-100 border-amber-400 text-amber-950 hover:bg-amber-200";
+          subLabel = isAdmin && t.name ? escapeHtml(t.name) : "Prenotato";
+        } else {
+          freeCount++;
         }
 
         const btn = document.createElement("button");
         btn.type = "button";
-
-        let styleClasses = "";
-        let statusLabel = "";
-        let subLabel = "";
-
-        if (t.status === "free") {
-          styleClasses = "bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-emerald-950";
-          statusLabel = "LIBERO";
-          subLabel = isManagerUnlocked ? "Vendi" : "Prenota";
-        } else if (t.status === "reserved") {
-          styleClasses = "bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-950";
-          statusLabel = "PRENOTATO";
-          subLabel = isManagerUnlocked ? (t.name || "24h") : formatRemaining(t.expiresAt);
-        } else {
-          styleClasses = "bg-rose-50 hover:bg-rose-100 border-rose-300 text-rose-950";
-          statusLabel = "VENDUTO";
-          subLabel = isManagerUnlocked ? (t.name || "Saldato") : "Assegnato";
-        }
-
-        btn.className = `num-card border-2 rounded-2xl p-2.5 sm:p-3 flex flex-col items-center justify-center text-center select-none ${styleClasses}`;
+        btn.onclick = () => openTicketModal(i);
+        btn.className = `ticket-cell flex flex-col items-center justify-center h-14 sm:h-16 px-1 rounded-xl border-2 transition shadow-2xs cursor-pointer overflow-hidden ${cellClasses}`;
         btn.innerHTML = `
-          <span class="text-xl sm:text-2xl font-extrabold leading-none">${i}</span>
-          <span class="text-[10px] font-extrabold tracking-wider mt-1.5 opacity-80">${statusLabel}</span>
-          <span class="text-[11px] font-medium mt-0.5 truncate max-w-full opacity-75">${subLabel}</span>
+          <span class="ticket-num text-lg sm:text-xl font-extrabold leading-none">${i}</span>
+          <span class="ticket-label text-[10px] sm:text-[11px] font-semibold truncate w-full text-center mt-1 px-0.5">${subLabel}</span>
         `;
-
-        btn.onclick = () => onNumberClick(i);
         grid.appendChild(btn);
+      }
+
+      document.getElementById("count-free").textContent = freeCount;
+      document.getElementById("count-reserved").textContent = reservedCount;
+      document.getElementById("count-sold").textContent = soldCount;
+      document.getElementById("print-stats").textContent = `Liberi: ${freeCount} • Prenotati: ${reservedCount} • Venduti: ${soldCount}`;
+
+      if (isAdmin) {
+        renderAdminList();
       }
     }
 
-    function renderManagerTable() {
-      const section = document.getElementById("managerListSection");
-      if (!isManagerUnlocked) {
-        section.classList.add("hidden");
-        return;
-      }
-      section.classList.remove("hidden");
-
-      const tbody = document.getElementById("managerTableBody");
+    function renderAdminList() {
+      const tbody = document.getElementById("admin-table-body");
+      const query = (document.getElementById("search-input").value || "").trim().toLowerCase();
       tbody.innerHTML = "";
-      let assigned = 0;
 
-      for (let i = 1; i <= TOTAL_NUMBERS; i++) {
-        const t = state.tickets[i];
-        if (!t || t.status === "free") continue;
-        assigned++;
+      for (let i = 1; i <= 90; i++) {
+        const t = getEffectiveTicket(i);
+        if (t.status === "free") continue;
+
+        const matchNum = String(i).includes(query);
+        const matchName = (t.name || "").toLowerCase().includes(query);
+        if (query && !matchNum && !matchName) continue;
+
+        const statusBadge = t.status === "sold"
+          ? '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">Venduto</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Prenotato</span>';
+
+        let timeInfo = "-";
+        if (t.status === "reserved" && t.expiresAt) {
+          const d = new Date(Number(t.expiresAt));
+          timeInfo = `Scade: ${d.toLocaleDateString("it-IT")} ${d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}`;
+        } else if (t.updatedAt) {
+          const d = new Date(Number(t.updatedAt));
+          timeInfo = d.toLocaleDateString("it-IT");
+        }
 
         const tr = document.createElement("tr");
-        const badge = t.status === "sold"
-          ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">Venduto</span>`
-          : `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Prenotato</span>`;
-
-        const expiryText = t.status === "reserved" && t.expiresAt
-          ? `<span class="text-xs font-semibold text-amber-700">${formatRemaining(t.expiresAt)}</span>`
-          : `<span class="text-xs text-slate-400">—</span>`;
-
-        const cleanPhone = (t.phone || "").replace(/[^\d+]/g, "");
-        const waLink = cleanPhone
-          ? `<a href="https://wa.me/${cleanPhone}" target="_blank" class="text-emerald-700 hover:underline font-semibold text-xs">WhatsApp</a>`
-          : `<span class="text-xs text-slate-400">—</span>`;
-
-        const confirmBtn = t.status === "reserved"
-          ? `<button onclick="quickConfirmSold(${i})" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold mr-1.5">Incassa</button>`
-          : "";
-
         tr.innerHTML = `
-          <td class="py-2.5 pr-3 font-extrabold text-slate-900">#${i}</td>
-          <td class="py-2.5 px-3">${badge}</td>
-          <td class="py-2.5 px-3 font-semibold text-slate-800">${escapeHtml(t.name || "")}</td>
-          <td class="py-2.5 px-3 text-slate-600">${escapeHtml(t.phone || "")}</td>
-          <td class="py-2.5 px-3">${expiryText}</td>
-          <td class="py-2.5 pl-3 text-right whitespace-nowrap">
-            ${confirmBtn}
-            ${waLink}
-            <button onclick="openManageNumberModal(${i})" class="ml-2 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Modifica</button>
+          <td class="py-2 px-2 font-extrabold text-slate-900">#${i}</td>
+          <td class="py-2 px-2">${statusBadge}</td>
+          <td class="py-2 px-2 font-semibold">${escapeHtml(t.name || "-")}</td>
+          <td class="py-2 px-2 text-slate-600">${escapeHtml(t.phone || "-")}</td>
+          <td class="py-2 px-2 text-xs text-slate-500">${timeInfo}</td>
+          <td class="py-2 px-2 text-right">
+            <button type="button" onclick="openTicketModal(${i})" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800 cursor-pointer">Gestisci</button>
           </td>
         `;
         tbody.appendChild(tr);
       }
-
-      document.getElementById("assignedCountLabel").textContent = `${assigned} assegnati`;
-      if (assigned === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-sm">Nessun numero prenotato o venduto al momento.</td></tr>`;
-      }
     }
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
-    }
+    function openTicketModal(num) {
+      selectedNumber = num;
+      const t = getEffectiveTicket(num);
+      document.getElementById("modal-ticket-num").textContent = `#${num}`;
 
-    function renderAll() {
-      renderHeaderAndStats();
-      renderBoard();
-      renderManagerTable();
-    }
+      const infoBox = document.getElementById("modal-status-info");
+      const form = document.getElementById("ticket-form");
+      const userActions = document.getElementById("user-reserve-actions");
+      const adminActions = document.getElementById("admin-ticket-actions");
 
-    function onNumberClick(num) {
-      activeNumber = num;
-      const t = state.tickets[num];
+      document.getElementById("input-name").value = isAdmin ? (t.name || "") : "";
+      document.getElementById("input-phone").value = isAdmin ? (t.phone || "") : "";
 
-      if (isManagerUnlocked) {
-        openManageNumberModal(num);
-        return;
-      }
+      if (isAdmin) {
+        userActions.classList.add("hidden");
+        adminActions.classList.remove("hidden");
+        form.classList.remove("hidden");
 
-      if (t.status === "free") {
-        document.getElementById("resNumLabel").textContent = `#${num}`;
-        document.getElementById("resName").value = "";
-        document.getElementById("resPhone").value = "";
-        openModal("reserveModal");
-        setTimeout(() => document.getElementById("resName").focus(), 50);
-      } else if (t.status === "reserved") {
-        alert(`Il numero #${num} è attualmente prenotato (${formatRemaining(t.expiresAt)} rimaste per il ritiro al bar). Se non viene saldato entro 24 ore tornerà libero.`);
+        if (t.status === "sold") {
+          infoBox.innerHTML = `Stato attuale: <strong class="text-rose-700">VENDUTO</strong> a <strong>${escapeHtml(t.name)}</strong>`;
+        } else if (t.status === "reserved") {
+          infoBox.innerHTML = `Stato attuale: <strong class="text-amber-700">PRENOTATO</strong> da <strong>${escapeHtml(t.name)}</strong>`;
+        } else {
+          infoBox.innerHTML = `Stato attuale: <strong class="text-emerald-700">LIBERO</strong>`;
+        }
       } else {
-        alert(`Il numero #${num} è già stato venduto.`);
+        adminActions.classList.add("hidden");
+        if (t.status === "free") {
+          infoBox.innerHTML = `Il numero <strong>#${num}</strong> è <strong class="text-emerald-700">DISPONIBILE</strong>. Inserisci il tuo nome per bloccarlo 24 ore e passare a saldarlo al bar.`;
+          form.classList.remove("hidden");
+          userActions.classList.remove("hidden");
+        } else if (t.status === "reserved") {
+          infoBox.innerHTML = `Il numero <strong>#${num}</strong> è attualmente <strong class="text-amber-700">PRENOTATO</strong> in attesa di conferma al bar.`;
+          form.classList.add("hidden");
+        } else {
+          infoBox.innerHTML = `Il numero <strong>#${num}</strong> è già <strong class="text-rose-700">VENDUTO</strong>.`;
+          form.classList.add("hidden");
+        }
       }
+
+      document.getElementById("ticket-modal").classList.remove("hidden");
     }
 
-    async function submitCustomerReservation(e) {
-      e.preventDefault();
-      if (!activeNumber) return;
+    function closeTicketModal() {
+      document.getElementById("ticket-modal").classList.add("hidden");
+      selectedNumber = null;
+    }
 
-      await pullFromCloud();
-      const current = state.tickets[activeNumber];
-      if (current && current.status !== "free") {
-        alert("Spiacenti, questo numero è appena stato prenotato o venduto da un altro utente.");
-        closeModal("reserveModal");
-        renderAll();
+    async function saveTicketAction(e) {
+      e.preventDefault();
+      if (!selectedNumber || isAdmin) return;
+
+      const name = document.getElementById("input-name").value.trim();
+      const phone = document.getElementById("input-phone").value.trim();
+      if (!name) return;
+
+      await loadFromFirebase();
+      const current = getEffectiveTicket(selectedNumber);
+      if (current.status !== "free") {
+        alert("Questo numero è appena stato preso da un altro cliente!");
+        closeTicketModal();
         return;
       }
-
-      const name = document.getElementById("resName").value.trim();
-      const phone = document.getElementById("resPhone").value.trim();
-      if (!name || !phone) return;
 
       const now = Date.now();
-      state.tickets[activeNumber] = {
+      const payload = {
         status: "reserved",
-        name,
-        phone,
-        reservedAt: now,
-        expiresAt: now + TWENTY_FOUR_HOURS_MS
+        name: name,
+        phone: phone,
+        updatedAt: now,
+        expiresAt: now + RESERVATION_HOURS * 60 * 60 * 1000
       };
 
-      saveLocal();
-      await pushToCloud();
-      closeModal("reserveModal");
-      renderAll();
-      alert(`Prenotazione confermata per il numero #${activeNumber}! Hai 24 ore per passare al bar e saldare.`);
-    }
-
-    function openManageNumberModal(num) {
-      activeNumber = num;
-      const t = state.tickets[num] || { status: "free", name: "", phone: "" };
-
-      document.getElementById("mgrNumLabel").textContent = `#${num}`;
-      document.getElementById("mgrName").value = t.name || "";
-      document.getElementById("mgrPhone").value = t.phone || "";
-
-      const badge = document.getElementById("mgrNumStatusBadge");
-      const expBox = document.getElementById("mgrExpiryInfo");
-
-      if (t.status === "free") {
-        badge.textContent = "STATO: LIBERO";
-        badge.className = "text-xs font-bold text-emerald-600 mt-0.5";
-        expBox.classList.add("hidden");
-      } else if (t.status === "reserved") {
-        badge.textContent = "STATO: PRENOTATO (IN ATTESA DI SALDO)";
-        badge.className = "text-xs font-bold text-amber-600 mt-0.5";
-        expBox.classList.remove("hidden");
-        expBox.textContent = `Scadenza automatica tra: ${formatRemaining(t.expiresAt)}`;
-      } else {
-        badge.textContent = "STATO: VENDUTO / PAGATO";
-        badge.className = "text-xs font-bold text-rose-600 mt-0.5";
-        expBox.classList.add("hidden");
+      try {
+        await writeSingleTicket(selectedNumber, payload);
+        closeTicketModal();
+      } catch (err) {
+        alert("Errore di connessione durante la prenotazione. Riprova.");
       }
-
-      openModal("manageNumModal");
     }
 
-    async function managerSetSold() {
-      if (!activeNumber) return;
-      state.tickets[activeNumber] = {
-        status: "sold",
-        name: document.getElementById("mgrName").value.trim() || "Banco",
-        phone: document.getElementById("mgrPhone").value.trim(),
-        reservedAt: null,
-        expiresAt: null
-      };
-      saveLocal();
-      await pushToCloud();
-      closeModal("manageNumModal");
-      renderAll();
-    }
-
-    async function quickConfirmSold(num) {
-      const t = state.tickets[num];
-      if (!t) return;
-      state.tickets[num] = {
-        ...t,
-        status: "sold",
-        expiresAt: null
-      };
-      saveLocal();
-      await pushToCloud();
-      renderAll();
-    }
-
-    async function managerSetReserved24h() {
-      if (!activeNumber) return;
+    async function submitAdminStatus(status) {
+      if (!selectedNumber || !isAdmin) return;
+      const name = document.getElementById("input-name").value.trim() || "Cliente Banco";
+      const phone = document.getElementById("input-phone").value.trim();
       const now = Date.now();
-      state.tickets[activeNumber] = {
-        status: "reserved",
-        name: document.getElementById("mgrName").value.trim() || "Prenotato al banco",
-        phone: document.getElementById("mgrPhone").value.trim(),
-        reservedAt: now,
-        expiresAt: now + TWENTY_FOUR_HOURS_MS
+
+      const payload = {
+        status: status,
+        name: name,
+        phone: phone,
+        updatedAt: now,
+        expiresAt: status === "reserved" ? (now + RESERVATION_HOURS * 60 * 60 * 1000) : null
       };
-      saveLocal();
-      await pushToCloud();
-      closeModal("manageNumModal");
-      renderAll();
-    }
 
-    async function managerReleaseFree() {
-      if (!activeNumber) return;
-      state.tickets[activeNumber] = {
-        status: "free",
-        name: "",
-        phone: "",
-        reservedAt: null,
-        expiresAt: null
-      };
-      saveLocal();
-      await pushToCloud();
-      closeModal("manageNumModal");
-      renderAll();
-    }
-
-    function managerOpenWhatsApp() {
-      const phone = (document.getElementById("mgrPhone").value || "").replace(/[^\d+]/g, "");
-      if (!phone) {
-        alert("Inserisci prima un numero di telefono.");
-        return;
-      }
-      const name = document.getElementById("mgrName").value.trim();
-      const msg = encodeURIComponent(
-        `Ciao ${name ? name + " " : ""}ti ricordiamo la prenotazione del numero #${activeNumber} per "${state.config.title}" (${formatEuro(state.config.price)}). Ti aspettiamo al bar entro 24 ore!`
-      );
-      window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
-    }
-
-    function handleManagerButton() {
-      if (isManagerUnlocked) {
-        lockManager();
-      } else {
-        openSettingsOrPin();
+      try {
+        await writeSingleTicket(selectedNumber, payload);
+        closeTicketModal();
+      } catch (err) {
+        alert("Errore durante il salvataggio su Firebase.");
       }
     }
 
-    function openSettingsOrPin() {
-      document.getElementById("pinInput").value = "";
-      document.getElementById("pinError").classList.add("hidden");
-      openModal("pinModal");
-      setTimeout(() => document.getElementById("pinInput").focus(), 50);
+    async function freeCurrentTicket() {
+      if (!selectedNumber || !isAdmin) return;
+      if (!confirm(`Vuoi davvero liberare il numero #${selectedNumber}?`)) return;
+      try {
+        await writeSingleTicket(selectedNumber, null);
+        closeTicketModal();
+      } catch (err) {
+        alert("Errore durante l'operazione.");
+      }
     }
 
-    function verifyPin(e) {
-      e.preventDefault();
-      const entered = document.getElementById("pinInput").value.trim();
-      if (entered === String(state.config.pin || "1234")) {
-        isManagerUnlocked = true;
-        closeModal("pinModal");
-        document.getElementById("managerPanel").classList.remove("hidden");
-        document.getElementById("managerBtnText").textContent = "Gestore Attivo";
+    function toggleAdminMode() {
+      if (isAdmin) {
+        isAdmin = false;
+        document.getElementById("admin-toolbar").classList.add("hidden");
+        document.getElementById("admin-list-section").classList.add("hidden");
+        document.getElementById("admin-toggle-btn").textContent = "🔒 Gestore";
         renderAll();
       } else {
-        document.getElementById("pinError").classList.remove("hidden");
+        document.getElementById("pin-input").value = "";
+        document.getElementById("pin-modal").classList.remove("hidden");
+        setTimeout(() => document.getElementById("pin-input").focus(), 50);
       }
     }
 
-    function lockManager() {
-      isManagerUnlocked = false;
-      document.getElementById("managerPanel").classList.add("hidden");
-      document.getElementById("managerListSection").classList.add("hidden");
-      document.getElementById("managerBtnText").textContent = "Gestore";
-      renderAll();
+    function closePinModal() {
+      document.getElementById("pin-modal").classList.add("hidden");
+    }
+
+    function verifyPin() {
+      const val = document.getElementById("pin-input").value.trim();
+      if (val === ADMIN_PIN) {
+        isAdmin = true;
+        closePinModal();
+        document.getElementById("admin-toolbar").classList.remove("hidden");
+        document.getElementById("admin-list-section").classList.remove("hidden");
+        document.getElementById("admin-toggle-btn").textContent = "🔓 Esci Gestore";
+        renderAll();
+      } else {
+        alert("PIN errato");
+      }
     }
 
     function openSettingsModal() {
-      document.getElementById("cfgTitle").value = state.config.title || "";
-      document.getElementById("cfgPrizes").value = state.config.prizes || "";
-      document.getElementById("cfgPrice").value = state.config.price || 2;
-      document.getElementById("cfgPin").value = state.config.pin || "1234";
-      document.getElementById("cfgDbUrl").value = state.config.dbUrl || DEFAULT_FIREBASE_URL;
-      openModal("settingsModal");
+      document.getElementById("set-title").value = boardMeta.title || "";
+      document.getElementById("set-subtitle").value = boardMeta.subtitle || "";
+      document.getElementById("set-price").value = boardMeta.price || 2;
+      document.getElementById("settings-modal").classList.remove("hidden");
+    }
+
+    function closeSettingsModal() {
+      document.getElementById("settings-modal").classList.add("hidden");
     }
 
     async function saveSettings() {
-      state.config.title = document.getElementById("cfgTitle").value.trim() || "Sottoscrizione a Premi del Bar";
-      state.config.prizes = document.getElementById("cfgPrizes").value.trim();
-      state.config.price = Math.max(0.5, parseFloat(document.getElementById("cfgPrice").value) || 2);
-      state.config.pin = document.getElementById("cfgPin").value.trim() || "1234";
-      const customUrl = normalizeDbUrl(document.getElementById("cfgDbUrl").value);
-      state.config.dbUrl = customUrl || DEFAULT_FIREBASE_URL;
-
-      saveLocal();
-      await pushToCloud();
-      await pullFromCloud();
-      closeModal("settingsModal");
-      renderAll();
-    }
-
-    async function resetAllNumbers() {
-      if (!confirm("Vuoi davvero azzerare tutti i 90 numeri e cancellare prenotazioni e vendite?")) return;
-      state.tickets = {};
-      ensureAllNumbersExist();
-      saveLocal();
-      await pushToCloud();
-      closeModal("settingsModal");
-      renderAll();
-    }
-
-    function openShareModal() {
-      const url = window.location.href;
-      document.getElementById("shareUrlInput").value = url;
-      document.getElementById("copyFeedback").classList.add("hidden");
-
-      const container = document.getElementById("qrcodeContainer");
-      container.innerHTML = "";
-      new QRCode(container, {
-        text: url,
-        width: 176,
-        height: 176
-      });
-
-      openModal("shareModal");
-    }
-
-    function copyShareLink() {
-      const input = document.getElementById("shareUrlInput");
-      input.select();
-      navigator.clipboard?.writeText(input.value);
-      document.getElementById("copyFeedback").classList.remove("hidden");
-    }
-
-    function openDrawModal() {
-      document.getElementById("drawDisplay").textContent = "--";
-      document.getElementById("drawWinnerInfo").textContent = "Pronto per l'estrazione tra i numeri assegnati";
-      openModal("drawModal");
-    }
-
-    function runDraw() {
-      const pool = [];
-      for (let i = 1; i <= TOTAL_NUMBERS; i++) {
-        const t = state.tickets[i];
-        if (t && (t.status === "sold" || t.status === "reserved")) {
-          pool.push({ num: i, ...t });
-        }
+      const newMeta = {
+        title: document.getElementById("set-title").value.trim() || "AUGURI !!",
+        subtitle: document.getElementById("set-subtitle").value.trim(),
+        price: parseFloat(document.getElementById("set-price").value) || 2
+      };
+      try {
+        const res = await fetch(`${FIREBASE_BASE}/meta.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(newMeta)
+        });
+        if (!res.ok) throw new Error();
+        boardMeta = newMeta;
+        closeSettingsModal();
+        renderAll();
+      } catch (e) {
+        alert("Errore salvataggio impostazioni.");
       }
-
-      if (pool.length === 0) {
-        alert("Non ci sono ancora numeri assegnati da estrarre.");
-        return;
-      }
-
-      const btn = document.getElementById("startDrawBtn");
-      const display = document.getElementById("drawDisplay");
-      const info = document.getElementById("drawWinnerInfo");
-      btn.disabled = true;
-
-      let ticks = 0;
-      const interval = setInterval(() => {
-        const rand = pool[Math.floor(Math.random() * pool.length)];
-        display.textContent = rand.num;
-        ticks++;
-        if (ticks >= 22) {
-          clearInterval(interval);
-          const winner = pool[Math.floor(Math.random() * pool.length)];
-          display.textContent = winner.num;
-          info.innerHTML = `Estratto il <span class="text-emerald-700 font-extrabold">#${winner.num}</span> — ${escapeHtml(winner.name || "Senza nome")} (${winner.status === "sold" ? "Venduto" : "Prenotato"})`;
-          btn.disabled = false;
-        }
-      }, 80);
     }
 
-    function openModal(id) {
-      const el = document.getElementById(id);
-      el.classList.remove("hidden");
-      el.classList.add("flex");
+    function printBoard() {
+      window.print();
     }
 
-    function closeModal(id) {
-      const el = document.getElementById(id);
-      el.classList.add("hidden");
-      el.classList.remove("flex");
+    function downloadBackup() {
+      const backupObj = {
+        exportedAt: new Date().toISOString(),
+        meta: boardMeta,
+        tickets: ticketsData
+      };
+      const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `backup-lotteria90-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
-    loadLocal();
-    checkExpiredReservations();
-    renderAll();
-    pullFromCloud();
+    function openQrModal() {
+      const currentUrl = window.location.href.split("?")[0];
+      document.getElementById("share-url-input").value = currentUrl;
+      document.getElementById("qr-image").src = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(currentUrl)}`;
+      document.getElementById("qr-modal").classList.remove("hidden");
+    }
 
-    syncPollTimer = setInterval(() => {
-      checkExpiredReservations();
-      if (normalizeDbUrl(state.config.dbUrl)) {
-        pullFromCloud();
-      } else {
-        renderBoard();
-        renderManagerTable();
-      }
-    }, 5000);
+    function closeQrModal() {
+      document.getElementById("qr-modal").classList.add("hidden");
+    }
+
+    function copyShareUrl() {
+      const inp = document.getElementById("share-url-input");
+      inp.select();
+      navigator.clipboard.writeText(inp.value);
+      alert("Link copiato negli appunti!");
+    }
+
+    function manualRefresh() {
+      loadFromFirebase();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    loadFromFirebase();
+    setInterval(loadFromFirebase, 8000);
   </script>
 </body>
 </html>
